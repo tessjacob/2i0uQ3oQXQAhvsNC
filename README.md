@@ -98,4 +98,36 @@ We have attributes to help predict target (subscribed \ did not subscribe).
 - For more than 60% customers contact was made by cellular.
 - Most customers were contact around the middle of the year.
 
+> last_contact_duration cannot be used as a predicate to decide if the customer will suscribe as the value is obtained only after the call to the customer has been made.
+
 ## Models Evaluated
+For each model first a basic model is trained, then SHAP is performed to derive the 15 most important features. Sequential Feature Selection is performed to find the best sub-set of features. Hyperparameter tuning is performed to find the best parameter set. Threshold tuning is performed on the best model.<br>
+<br>
+Since the target is extemely imbalanced scale_pos_weight is used while training the model and the focus was on finding the weighted accuracy.<br>
+ weighted_accuracy = (tp * pos_weight + tn * neg_weight) / (tp + fp + tn + fn)
+
+- XGBoost
+    - XGBoost importance was performed but the first 15 features from SHAP was selected for SFS, was executed for every possible subset.<br>
+    - Best possible sub set: 8 features : <br>['contact_communication_type_unknown', 'last_contact_day_of_month', 'last_contact_month_of_year_aug', 'last_contact_month_of_year_jul', 'last_contact_month_of_year_may', 'last_contact_month_of_year_jan', 'last_contact_month_of_year_nov', 'contact_communication_type_telephone'] <br>
+    - Best parameters : <br>
+    {'subsample': 1.0, 'scale_pos_weight': np.float64(12.813517513566847), 'n_estimators': 100, 'min_child_weight': 3, 'max_depth': 5, 'learning_rate': 0.05, 'gamma': 0.3, 'colsample_bytree': 1.0} <br>
+    - Threshold tuning : 0.9 <br>
+- LightGBM
+    - First 15 features from SHAP was selected for SFS, was executed for every possible subset.<br>
+    - Best possible sub set: 12 feature : <br>['contact_communication_type_unknown', 'last_contact_day_of_month', 'marital_status_married', 'number_of_contacts_performed', 'last_contact_month_of_year_aug', 'last_contact_month_of_year_jul', 'last_contact_month_of_year_jan', 'contact_communication_type_telephone', 'last_contact_month_of_year_may', 'has_housing_loan', 'last_contact_month_of_year_jun', 'last_contact_month_of_year_nov'] <br>
+    - Best parameters : <br>
+    {'subsample': 1.0, 'scale_pos_weight': np.float64(12.813517513566847), 'n_estimators': 100, 'min_child_weight': 3, 'max_depth': 5, 'learning_rate': 0.05, 'gamma': 0.3, 'colsample_bytree': 1.0}
+    - Threshold tuning : 0.9<br>
+- CatBoost
+    - First 15 features from SHAP was selected for SFS, was executed for only one possible subset as CatBoost is more expensive to train.<br>
+    - Best possible sub set: 7 features : <br>
+    ['contact_communication_type_unknown', 'last_contact_day_of_month', 'last_contact_month_of_year_aug', 'last_contact_month_of_year_jul', 'last_contact_month_of_year_may', 'last_contact_month_of_year_nov', 'contact_communication_type_telephone'] <br>
+    - Best parameters : <br>
+    {'scale_pos_weight': np.float64(12.813517513566847), 'learning_rate': 0.1, 'l2_leaf_reg': 3, 'iterations': 300, 'depth': 4, 'border_count': 128}
+    - Threshold tuning : 0.9<br>
+
+## Conclusion - 
+Comparing the models the most important 7 features are
+>{'contact_communication_type_telephone', 'last_contact_month_of_year_jul', 'last_contact_month_of_year_aug', 'last_contact_month_of_year_nov', 'contact_communication_type_unknown', 'last_contact_day_of_month', 'last_contact_month_of_year_may'}
+>Increase in values causes increase in chances that the person will suscribe.
+>The target is so imbalanced the optimal threshold is 0.9.
